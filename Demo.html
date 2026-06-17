@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDP 消息中心 - Demo</title>
+<style>
+/* ========== Reset & Tokens ========== */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --sidebar-bg:#0f172a;--sidebar-hover:rgba(255,255,255,.08);
+  --sidebar-active:#2563eb;--sidebar-icon:#94a3b8;--sidebar-icon-hover:#e2e8f0;
+  --bg:#f1f5f9;--surface:#fff;--border:#e2e8f0;--border-light:#f1f5f9;
+  --text:#1e293b;--text2:#64748b;--text3:#94a3b8;
+  --blue:#2563eb;--blue-hover:#1d4ed8;--blue-bg:#eff6ff;--blue-border:#bfdbfe;
+  --red:#ef4444;--red-bg:#fef2f2;--amber:#f59e0b;--amber-bg:#fffbeb;
+  --green:#10b981;--green-bg:#ecfdf5;--slate:#64748b;--slate-bg:#f8fafc;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.04);--shadow:0 1px 3px rgba(0,0,0,.06);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08);--shadow-lg:0 8px 24px rgba(0,0,0,.12);
+  --radius-sm:6px;--radius:8px;--radius-lg:12px;--transition:150ms ease;
+}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;
+  background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ========== Sidebar ========== */
+.sidebar{
+  width:60px;background:var(--sidebar-bg);
+  display:flex;flex-direction:column;align-items:center;
+  padding:12px 0;gap:2px;flex-shrink:0;z-index:100;
+}
+.sidebar-logo{
+  width:36px;height:36px;border-radius:var(--radius-sm);
+  background:var(--blue);color:#fff;display:flex;
+  align-items:center;justify-content:center;
+  font-weight:700;font-size:16px;margin-bottom:8px;
+}
+.sidebar-item{
+  width:44px;height:44px;display:flex;align-items:center;justify-content:center;
+  border-radius:10px;color:var(--sidebar-icon);cursor:pointer;
+  transition:all var(--transition);position:relative;font-size:18px;
+}
+.sidebar-item:hover{color:var(--sidebar-icon-hover);background:var(--sidebar-hover)}
+.sidebar-item.active{color:#fff;background:var(--sidebar-active)}
+.sidebar-item svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sidebar-badge{
+  position:absolute;top:4px;right:4px;min-width:18px;height:18px;
+  background:var(--red);border-radius:9px;font-size:11px;color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:600;padding:0 4px;line-height:1;
+}
+.sidebar-badge.hidden{display:none}
+.sidebar-spacer{flex:1}
+/* 铃铛在头像上方 */
+.sidebar-bell{margin-bottom:4px}
+.sidebar-avatar{
+  width:34px;height:34px;border-radius:50%;background:#334155;
+  color:#cbd5e1;display:flex;align-items:center;justify-content:center;
+  font-size:13px;cursor:pointer;font-weight:500;transition:all var(--transition);
+  margin-top:0;
+}
+.sidebar-avatar:hover{background:#475569}
+
+/* ========== Main Layout ========== */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+
+/* ========== Header ========== */
+.header{
+  height:52px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;
+  justify-content:space-between;flex-shrink:0;z-index:20;
+}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-breadcrumb{
+  font-size:13px;color:var(--text);font-weight:500;display:flex;align-items:center;gap:6px;
+}
+.header-right{display:flex;align-items:center;gap:8px}
+
+/* ========== Buttons ========== */
+.btn{
+  height:32px;padding:0 14px;border-radius:var(--radius-sm);font-size:13px;
+  cursor:pointer;border:1px solid var(--border);background:var(--surface);
+  color:var(--text);transition:all var(--transition);
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  font-family:inherit;line-height:1;
+}
+.btn:hover{background:var(--slate-bg);border-color:#cbd5e1}
+.btn svg{width:14px;height:14px}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-primary:hover{background:var(--blue-hover);border-color:var(--blue-hover)}
+.btn-outline-blue{color:var(--blue);border-color:var(--blue)}
+.btn-outline-blue:hover{background:var(--blue-bg)}
+.btn-sm{height:28px;padding:0 10px;font-size:12px}
+.btn-icon{
+  width:32px;height:32px;padding:0;display:flex;align-items:center;
+  justify-content:center;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:var(--surface);cursor:pointer;
+  color:var(--text2);transition:all var(--transition);position:relative;
+}
+.btn-icon:hover{background:var(--slate-bg);color:var(--text);border-color:#cbd5e1}
+.btn-icon svg{width:16px;height:16px}
+/* 刷新按钮红点 */
+.btn-icon .refresh-dot{
+  position:absolute;top:4px;right:4px;width:7px;height:7px;
+  border-radius:50%;background:var(--red);display:none;
+}
+.btn-icon .refresh-dot.show{display:block}
+/* 刷新按钮悬浮提示 */
+.btn-icon .tooltip{
+  position:absolute;top:-32px;left:50%;transform:translateX(-50%);
+  background:#0f172a;color:#fff;padding:4px 10px;border-radius:4px;
+  font-size:11px;white-space:nowrap;pointer-events:none;
+  opacity:0;transition:opacity .15s;
+}
+.btn-icon:hover .tooltip{opacity:1}
+
+/* ========== Content Area ========== */
+.content{flex:1;display:flex;overflow:hidden;position:relative}
+
+/* ========== Message Panel ========== */
+.msg-panel{
+  flex:1;display:flex;flex-direction:column;background:var(--surface);
+  margin:16px;border-radius:var(--radius-lg);border:1px solid var(--border);
+  box-shadow:var(--shadow-sm);overflow:hidden;min-width:0;
+}
+
+/* Tabs */
+.msg-tabs{
+  display:flex;gap:0;padding:0 20px;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.msg-tab{
+  padding:12px 16px;font-size:13px;color:var(--text2);cursor:pointer;
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+  white-space:nowrap;transition:all var(--transition);font-weight:500;
+  display:flex;align-items:center;gap:6px;
+}
+.msg-tab:hover{color:var(--text)}
+.msg-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.msg-tab .count{
+  font-size:11px;background:#f1f5f9;color:var(--text2);
+  padding:1px 8px;border-radius:10px;min-width:20px;text-align:center;
+}
+.msg-tab.active .count{background:var(--blue-bg);color:var(--blue)}
+
+/* Toolbar */
+.msg-toolbar{
+  display:flex;gap:8px;padding:12px 20px;align-items:center;
+  border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;
+}
+.toolbar-left{display:flex;gap:8px;align-items:center}
+.toolbar-right{display:flex;gap:8px;align-items:center;margin-left:auto}
+
+.search-box{
+  width:220px;height:32px;border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:0 10px 0 32px;font-size:13px;
+  outline:none;background:#f8fafc;transition:all var(--transition);
+  font-family:inherit;color:var(--text);
+}
+.search-box:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 2px rgba(37,99,235,.1)}
+.search-box::placeholder{color:var(--text3)}
+.search-wrap{position:relative}
+.search-wrap svg{
+  position:absolute;left:9px;top:50%;transform:translateY(-50%);
+  width:14px;height:14px;color:var(--text3);pointer-events:none;
+}
+
+/* Filter select — old native select, replaced by filter dropdown */
+.filter-select-old{position:relative}
+.filter-select-old select{
+  height:32px;padding:0 28px 0 10px;border:1px solid var(--border);
+  border-radius:var(--radius-sm);font-size:12px;color:var(--text);
+  background:var(--surface);cursor:pointer;outline:none;
+  appearance:none;font-family:inherit;transition:all var(--transition);
+  min-width:110px;
+}
+.filter-select-old select:hover{border-color:#cbd5e1}
+.filter-select-old select:focus{border-color:var(--blue)}
+.filter-select-old::after{
+  content:'';position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  width:0;height:0;border-left:4px solid transparent;
+  border-right:4px solid transparent;border-top:5px solid var(--text3);
+  pointer-events:none;
+}
+
+/* ========== Advanced Filter Dropdown ========== */
+.filter-dropdown{position:relative}
+.filter-trigger{
+  height:32px;padding:0 28px 0 10px;border:1px solid var(--border);
+  border-radius:var(--radius-sm);font-size:12px;color:var(--text);
+  background:var(--surface);cursor:pointer;outline:none;
+  font-family:inherit;transition:all var(--transition);
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  min-width:110px;position:relative;user-select:none;
+}
+.filter-trigger:hover{border-color:#cbd5e1}
+.filter-trigger.active{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+.filter-trigger .arrow{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  width:0;height:0;border-left:4px solid transparent;
+  border-right:4px solid transparent;border-top:5px solid var(--text3);
+  transition:transform .15s;
+}
+.filter-trigger.active .arrow{border-top-color:var(--blue);transform:translateY(-50%) rotate(180deg)}
+.filter-badge{
+  font-size:10px;background:var(--blue);color:#fff;border-radius:10px;
+  min-width:16px;height:16px;display:none;align-items:center;
+  justify-content:center;padding:0 4px;line-height:1;
+}
+.filter-trigger.active .filter-badge{display:inline-flex}
+
+.filter-panel{
+  position:absolute;top:calc(100% + 4px);left:0;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow-md);
+  min-width:200px;z-index:50;display:none;padding:8px 0;
+}
+.filter-panel.show{display:block}
+.filter-panel .filter-option{
+  display:flex;align-items:center;gap:8px;padding:7px 14px;
+  cursor:pointer;font-size:13px;color:var(--text);transition:background var(--transition);
+}
+.filter-panel .filter-option:hover{background:var(--slate-bg)}
+.filter-panel .filter-option .checkbox{
+  width:15px;height:15px;border:1.5px solid #cbd5e1;border-radius:3px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  transition:all var(--transition);
+}
+.filter-panel .filter-option.checked .checkbox{
+  background:var(--blue);border-color:var(--blue)
+}
+.filter-panel .filter-option.checked .checkbox::after{
+  content:'';width:4px;height:8px;border:solid #fff;border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg) translateY(-1px);
+}
+.filter-panel .filter-actions{
+  display:flex;gap:8px;padding:8px 14px 0;border-top:1px solid var(--border);margin-top:4px;
+}
+.filter-panel .filter-actions button{
+  flex:1;height:28px;border-radius:var(--radius-sm);font-size:12px;
+  cursor:pointer;font-family:inherit;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);transition:all var(--transition);
+}
+.filter-panel .filter-actions button:hover{background:var(--slate-bg)}
+.filter-panel .filter-actions .btn-confirm{
+  background:var(--blue);color:#fff;border-color:var(--blue);
+}
+.filter-panel .filter-actions .btn-confirm:hover{background:var(--blue-hover)}
+
+/* ========== Table-style List ========== */
+.msg-table{flex:1;overflow-y:auto;overflow-x:auto}
+.msg-table::-webkit-scrollbar{width:4px;height:4px}
+.msg-table::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.msg-table table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:900px}
+.msg-table thead{position:sticky;top:0;z-index:2}
+.msg-table th{
+  padding:10px 12px;font-size:12px;font-weight:500;color:var(--text2);
+  background:#f8fafc;border-bottom:1px solid var(--border);text-align:left;
+  white-space:nowrap;
+}
+.msg-table th.sortable{cursor:pointer;user-select:none}
+.msg-table th.sortable:hover{color:var(--blue)}
+.msg-table th.sortable .sort-icon{font-size:10px;margin-left:2px;opacity:.4}
+.msg-table td{
+  padding:10px 12px;font-size:13px;border-bottom:1px solid var(--border-light);
+  vertical-align:middle;
+}
+
+/* Column widths */
+.col-op{width:90px}.col-status{width:56px}.col-type{width:90px}.col-time{width:140px}
+
+.msg-row{cursor:pointer;transition:background var(--transition)}
+.msg-row:hover{background:#f8fafc}
+.msg-row.unread{background:#fafbfc}
+.msg-row.unread:hover{background:#f1f5f9}
+
+/* Status dot */
+.status-dot{display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.status-dot .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.status-dot .dot.unread-dot{background:var(--blue)}
+.status-dot .dot.read-dot{background:#cbd5e1}
+
+/* Title cell — clickable + hover highlight */
+.msg-title-cell{
+  font-size:13px;line-height:1.5;font-weight:600;color:var(--text);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;transition:color var(--transition);
+}
+.msg-row.read .msg-title-cell{font-weight:400;color:var(--text2)}
+.msg-row:hover .msg-title-cell{color:var(--blue);text-decoration:underline}
+
+/* Content cell — clickable + hover highlight */
+.msg-content-cell{
+  font-size:12px;color:var(--text2);line-height:1.6;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;transition:color var(--transition);
+}
+.msg-row:hover .msg-content-cell{color:var(--blue)}
+
+/* Type tag */
+.msg-tag{
+  font-size:11px;padding:2px 8px;border-radius:4px;font-weight:500;white-space:nowrap;
+  border:1px solid;
+}
+.msg-tag.system{background:var(--blue-bg);color:var(--blue);border-color:var(--blue-border)}
+.msg-tag.task{background:var(--amber-bg);color:#d97706;border-color:#fde68a}
+
+/* Action buttons */
+.action-btns{display:flex;gap:4px}
+.action-link{
+  background:none;border:none;color:var(--blue);cursor:pointer;
+  font-size:12px;padding:2px 4px;border-radius:2px;font-family:inherit;
+  transition:all var(--transition);
+}
+.action-link:hover{background:var(--blue-bg)}
+.action-link.read-action{color:var(--text3)}
+.action-link.read-action:hover{color:var(--blue)}
+
+/* Send time sort header */
+th .sort-arrow{display:inline-block;margin-left:2px;font-size:10px;color:var(--text3)}
+
+/* ========== Empty State ========== */
+.empty-state{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;color:var(--text3);gap:8px;padding:60px 20px;text-align:center;
+}
+.empty-state svg{width:56px;height:56px;opacity:.3}
+
+/* ========== Pagination ========== */
+.pagination{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 20px;border-top:1px solid var(--border);flex-shrink:0;font-size:12px;
+}
+.pagination .page-info{color:var(--text3)}
+.pagination .page-info strong{color:var(--text);font-weight:500}
+.pagination .page-btns{display:flex;gap:4px}
+.pagination .page-btn{
+  width:28px;height:28px;border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:var(--surface);cursor:pointer;display:flex;align-items:center;
+  justify-content:center;color:var(--text2);transition:all var(--transition);
+  font-family:inherit;font-size:12px;
+}
+.pagination .page-btn:hover{border-color:var(--blue);color:var(--blue)}
+.pagination .page-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* ========== Detail Drawer ========== */
+.drawer-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:200;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.drawer-overlay.show{opacity:1;pointer-events:auto}
+
+.drawer{
+  position:fixed;top:0;right:0;width:520px;max-width:90vw;height:100vh;
+  background:var(--surface);box-shadow:var(--shadow-lg);z-index:210;
+  transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;
+}
+.drawer.show{transform:translateX(0)}
+
+.drawer-header{
+  padding:16px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.drawer-header h3{font-size:15px;font-weight:600;color:var(--text)}
+.drawer-close{
+  width:28px;height:28px;border-radius:var(--radius-sm);border:none;
+  background:none;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;color:var(--text2);font-size:16px;transition:all var(--transition);
+}
+.drawer-close:hover{background:var(--slate-bg);color:var(--text)}
+
+.drawer-body{flex:1;overflow-y:auto;padding:20px}
+.drawer-body::-webkit-scrollbar{width:4px}
+.drawer-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.drawer-field{margin-bottom:16px}
+.drawer-label{font-size:11px;color:var(--text3);font-weight:500;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.drawer-value{font-size:14px;color:var(--text);line-height:1.7}
+.drawer-value h2{font-size:17px;font-weight:600;line-height:1.5;margin-bottom:4px}
+.drawer-value p{margin-bottom:6px}
+.drawer-value a{color:var(--blue);text-decoration:none}
+.drawer-value a:hover{text-decoration:underline}
+.drawer-divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.drawer-tag{
+  display:inline-block;font-size:11px;padding:3px 10px;border-radius:4px;font-weight:500;
+}
+
+/* ========== Summary Panel ========== */
+.summary-panel{
+  position:fixed;top:0;right:0;width:400px;max-width:90vw;height:100vh;
+  background:var(--surface);box-shadow:var(--shadow-lg);z-index:160;
+  transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;
+}
+.summary-panel.show{transform:translateX(0)}
+
+.summary-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.15);z-index:150;
+  opacity:0;pointer-events:none;transition:opacity .15s;
+}
+.summary-overlay.show{opacity:1;pointer-events:auto}
+
+.summary-header{
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.summary-header h4{font-size:14px;font-weight:600;color:var(--text)}
+.summary-close{
+  width:28px;height:28px;border-radius:var(--radius-sm);border:none;
+  background:none;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;color:var(--text2);font-size:16px;transition:all var(--transition);
+}
+.summary-close:hover{background:var(--slate-bg);color:var(--text)}
+
+.summary-list{flex:1;overflow-y:auto}
+.summary-list::-webkit-scrollbar{width:3px}
+.summary-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.summary-item{
+  display:flex;padding:14px 18px;gap:10px;cursor:pointer;
+  border-bottom:1px solid var(--border-light);transition:background var(--transition);
+  align-items:flex-start;position:relative;
+}
+.summary-item:hover{background:#f8fafc}
+.summary-item .unread-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;margin-top:4px;
+}
+.summary-item .summary-body{flex:1;min-width:0}
+.summary-item .summary-title{
+  font-size:13px;font-weight:600;line-height:1.4;color:var(--text);
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;
+}
+.summary-item .summary-text{
+  font-size:12px;color:var(--text2);line-height:1.5;margin-top:2px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.summary-item .summary-time{font-size:11px;color:var(--text3);white-space:nowrap;flex-shrink:0}
+
+.summary-footer{
+  padding:12px 18px;border-top:1px solid var(--border);flex-shrink:0;
+}
+.summary-footer button{
+  width:100%;height:36px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  background:var(--surface);color:var(--text);font-size:13px;cursor:pointer;
+  transition:all var(--transition);font-family:inherit;font-weight:500;
+}
+.summary-footer button:hover{background:var(--slate-bg);color:var(--blue);border-color:var(--blue)}
+.summary-empty{color:var(--text3);font-size:13px}
+
+/* ========== Toast ========== */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:#0f172a;color:#fff;padding:10px 22px;border-radius:8px;
+  font-size:13px;z-index:500;opacity:0;transition:opacity .3s;
+  pointer-events:none;box-shadow:var(--shadow-md);
+}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ========== Sidebar ========== -->
+<aside class="sidebar">
+  <div class="sidebar-logo">M</div>
+
+  <div class="sidebar-item" title="首页">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+  </div>
+  <div class="sidebar-item" title="设备管理">
+    <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+  </div>
+  <div class="sidebar-item" title="告警中心">
+    <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+  </div>
+
+  <div class="sidebar-spacer"></div>
+
+  <!-- 铃铛在头像上方 -->
+  <div class="sidebar-item sidebar-bell active" id="bellBtn" title="消息中心" onclick="toggleSummary()">
+    <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+    <span class="sidebar-badge" id="sidebarBadge">7</span>
+  </div>
+
+  <!-- 头像 -->
+  <div class="sidebar-avatar" title="管理员">A</div>
+</aside>
+
+<!-- ========== Main Content ========== -->
+<div class="main">
+  <!-- Header — 仅显示面包屑 -->
+  <header class="header">
+    <div class="header-left">
+      <span class="header-breadcrumb">消息中心</span>
+    </div>
+    <div class="header-right"></div>
+  </header>
+
+  <!-- Content -->
+  <div class="content">
+    <div class="msg-panel">
+      <!-- Tabs: 未读在左(默认选中), 全部在右 -->
+      <div class="msg-tabs">
+        <div class="msg-tab active" data-tab="unread" onclick="switchTab('unread',this)">
+          未读<span class="count" id="unreadTabCount">7</span>
+        </div>
+        <div class="msg-tab" data-tab="all" onclick="switchTab('all',this)">
+          全部<span class="count" id="allTabCount">12</span>
+        </div>
+      </div>
+
+      <!-- Toolbar: 全部已读 | 高级筛选(状态) | 高级筛选(类型) | 搜索框 | 刷新 | 列设置 -->
+      <div class="msg-toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-outline-blue btn-sm" onclick="markAllRead()">全部已读</button>
+
+          <!-- 高级筛选: 状态 -->
+          <div class="filter-dropdown" id="statusDropdown">
+            <div class="filter-trigger" id="statusTrigger" onclick="toggleFilter('status')">
+              状态<span class="filter-badge" id="statusBadge">0</span>
+              <span class="arrow"></span>
+            </div>
+            <div class="filter-panel" id="statusPanel">
+              <div class="filter-option checked" data-val="all" onclick="selectFilterOption('status','all',this)">
+                <span class="checkbox"></span>全部
+              </div>
+              <div class="filter-option" data-val="unread" onclick="selectFilterOption('status','unread',this)">
+                <span class="checkbox"></span>未读
+              </div>
+              <div class="filter-option" data-val="read" onclick="selectFilterOption('status','read',this)">
+                <span class="checkbox"></span>已读
+              </div>
+              <div class="filter-actions">
+                <button onclick="resetFilter('status')">重置</button>
+                <button class="btn-confirm" onclick="closeFilter('status')">确定</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 高级筛选: 消息类型 -->
+          <div class="filter-dropdown" id="typeDropdown">
+            <div class="filter-trigger" id="typeTrigger" onclick="toggleFilter('type')">
+              消息类型<span class="filter-badge" id="typeBadge">0</span>
+              <span class="arrow"></span>
+            </div>
+            <div class="filter-panel" id="typePanel">
+              <div class="filter-option checked" data-val="all" onclick="selectFilterOption('type','all',this)">
+                <span class="checkbox"></span>全部
+              </div>
+              <div class="filter-option" data-val="system" onclick="selectFilterOption('type','system',this)">
+                <span class="checkbox"></span>系统消息
+              </div>
+              <div class="filter-option" data-val="task" onclick="selectFilterOption('type','task',this)">
+                <span class="checkbox"></span>任务消息
+              </div>
+              <div class="filter-actions">
+                <button onclick="resetFilter('type')">重置</button>
+                <button class="btn-confirm" onclick="closeFilter('type')">确定</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" class="search-box" id="searchBox" placeholder="搜索消息标题或内容..." oninput="renderList()">
+          </div>
+          <!-- 刷新按钮 -->
+          <button class="btn-icon" id="refreshBtn" onclick="doRefresh()" title="刷新">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+            <span class="refresh-dot" id="refreshDot"></span>
+            <span class="tooltip" id="refreshTooltip">有 3 条新消息</span>
+          </button>
+          <!-- 列设置按钮 -->
+          <button class="btn-icon" title="列设置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Message Table -->
+      <div class="msg-table" id="msgTable">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-op">操作</th>
+              <th class="col-status">状态</th>
+              <th>标题</th>
+              <th>内容</th>
+              <th class="col-type">消息类型</th>
+              <th class="col-time sortable" onclick="toggleSort()">
+                发送时间<span class="sort-icon" id="sortIcon">↓</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="msgBody"></tbody>
+        </table>
+        <div class="empty-state" id="emptyState" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 12h-6l-2 3H10l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/></svg>
+          <span>暂无消息</span>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination">
+        <span class="page-info">共 <strong id="totalCount">12</strong> 条记录</span>
+        <div class="page-btns">
+          <button class="page-btn">‹</button>
+          <button class="page-btn active">1</button>
+          <button class="page-btn" onclick="this.classList.toggle('active')">2</button>
+          <button class="page-btn">›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== Summary Panel (铃铛摘要 — 右侧侧边展开) ========== -->
+<div class="summary-overlay" id="summaryOverlay" onclick="closeSummary()"></div>
+<div class="summary-panel" id="summaryPanel">
+  <div class="summary-header">
+    <h4>消息通知</h4>
+    <button class="summary-close" onclick="closeSummary()">✕</button>
+  </div>
+  <div class="summary-list" id="summaryList"></div>
+  <div class="summary-footer">
+    <button id="summaryFooterBtn" onclick="goToMessageCenter()">查看全部消息（<span id="summaryUnreadCount">7</span>条未读）</button>
+  </div>
+</div>
+
+<!-- ========== Detail Drawer (消息详情 — 右侧抽屉) ========== -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDetail()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <h3>消息详情</h3>
+    <button class="drawer-close" onclick="closeDetail()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- ========== Toast ========== -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== Data ==========
+const MSG_TYPES = {
+  system: { label:'系统消息', cls:'system' },
+  task:    { label:'任务消息', cls:'task' },
+};
+
+const now = Date.now();
+const H = 3600000, D = 86400000;
+
+let messages = [
+  {id:1,type:'system',title:'系统维护公告',content:'系统将于 2026-06-20 02:00-04:00 (UTC+8) 进行升级维护，请您不要在升级期间进行操作，以免出现数据错误。',body:'<p>尊敬的用户：</p><p>系统将于 <strong>2026-06-20 02:00-04:00 (UTC+8)</strong> 进行升级维护，届时平台将暂停服务约 30 分钟。请您不要在升级期间进行操作，以免出现数据错误。</p><p>如有任何疑问，请联系管理员。</p>',time:now-1*H,read:false,linkText:'查看发布说明',linkUrl:'#'},
+  {id:2,type:'system',title:'系统更新公告',content:'平台版本更新至 V3.1.0。本次更新包括：消息中心全面上线、设备批量配置向导优化、Profile 模板支持导入导出。',body:'<p>平台版本更新至 <strong>V3.1.0</strong></p><p>本次更新包括：</p><ul><li>消息中心全面上线</li><li>设备批量配置向导优化</li><li>Profile 模板支持导入导出</li></ul><p>请及时刷新页面体验新功能。</p>',time:now-3*H,read:false,linkText:'查看发布说明',linkUrl:'#'},
+  {id:3,type:'system',title:'企业服务即将到期通知',content:'您所属的"ABC制造有限公司"企业服务将于 2026-07-19 到期。为确保服务权益和相关资源的连续性，建议您立即联系 Milesight 进行企业续订。',body:'<p>我们诚挚地提醒您，您的<strong>ABC制造有限公司</strong>企业服务将于 <strong>2026-07-19 23:59:59 (UTC+08:00)</strong> 到期。</p><p>为确保您的服务权益和相关资源的连续性，我们建议您立即联系 Milesight 进行续订。</p><p>如果您无法在此日期之前完成续订，我们理解并为您提供 15 天的保护期。</p><p>如有任何其他问题或疑虑，请随时联系 iot.support@milesight.com。</p>',time:now-6*H,read:false,linkText:null,linkUrl:null},
+  {id:4,type:'task',title:'OTA任务执行结束通知',content:'OTA任务「固件批量升级-华东区」已完成，更新失败设备2台，成功设备18台。',body:'<p>OTA任务<strong>「固件批量升级-华东区」</strong>已完成。</p><table style="margin:12px 0;width:100%;border-collapse:collapse"><tr><td style="padding:6px 8px;color:#64748b">成功设备</td><td style="color:#10b981;font-weight:600">18 台</td></tr><tr><td style="padding:6px 8px;color:#64748b">失败设备</td><td style="color:#ef4444;font-weight:600">2 台</td></tr></table><p>可前往任务中心查看详细结果。</p>',time:now-12*H,read:false,linkText:'查看任务详情',linkUrl:'#'},
+  {id:5,type:'task',title:'配置任务执行结果通知',content:'配置任务「传感器参数批量下发」已完成，成功设备35台，可前往任务中心查看。',body:'<p>配置任务<strong>「传感器参数批量下发」</strong>已完成。</p><table style="margin:12px 0;width:100%;border-collapse:collapse"><tr><td style="padding:6px 8px;color:#64748b">成功设备</td><td style="color:#10b981;font-weight:600">35 台</td></tr><tr><td style="padding:6px 8px;color:#64748b">失败设备</td><td style="color:#64748b">0 台</td></tr></table>',time:now-1*D,read:true,linkText:'查看任务详情',linkUrl:'#'},
+  {id:6,type:'system',title:'系统维护公告',content:'MDP 平台已于 6 月 10 日凌晨完成例行维护，维护期间无服务中断。',body:'<p>MDP 平台已于 2026-06-10 凌晨完成例行维护，维护期间无服务中断。</p><p>感谢您的理解与支持。</p>',time:now-2*D,read:true,linkText:null,linkUrl:null},
+  {id:7,type:'system',title:'企业服务权益变更',content:'您所属的"ABC制造有限公司"企业所购买的服务计划中的相关权益已发生变更，请确认。',body:'<p>首先，感谢您选择 Milesight 作为您的服务提供商。</p><p>我们注意到，您的<strong>ABC制造有限公司</strong>企业所购买的服务计划中的相关权益已经发生了变更。为了确认这些变更是您本人所操作，我们恳请您确认以下内容：</p><table style="margin:12px 0;width:100%;border-collapse:collapse"><tr><td style="padding:4px 8px;color:#64748b">服务计划</td><td>企业版 Pro</td></tr><tr><td style="padding:4px 8px;color:#64748b">可用设备数量</td><td>200 台</td></tr><tr><td style="padding:4px 8px;color:#64748b">日志保留期限</td><td>90 天</td></tr></table><p>如有任何其他问题或疑虑，请随时联系 iot.support@milesight.com。</p>',time:now-3*D,read:true,linkText:null,linkUrl:null},
+  {id:8,type:'task',title:'OTA任务执行结束通知',content:'OTA任务「网关固件更新-南区」已完成，成功设备12台。',body:'<p>OTA任务<strong>「网关固件更新-南区」</strong>已完成。</p><table style="margin:12px 0;width:100%;border-collapse:collapse"><tr><td style="padding:6px 8px;color:#64748b">成功设备</td><td style="color:#10b981;font-weight:600">12 台</td></tr><tr><td style="padding:6px 8px;color:#64748b">失败设备</td><td style="color:#64748b">0 台</td></tr></table>',time:now-4*D,read:true,linkText:'查看任务详情',linkUrl:'#'},
+  {id:9,type:'system',title:'企业服务已过期通知',content:'您所属的"XYZ科技有限公司"企业服务已于 2026-06-01 到期。请尽快联系 Milesight 进行企业续订。',body:'<p>我们诚挚地提醒您，您的<strong>XYZ科技有限公司</strong>企业服务已于 <strong>2026-06-01 23:59:59 (UTC+08:00)</strong> 到期。</p><p>为确保您的服务权益和相关资源的连续性，我们建议您立即联系 Milesight 进行企业续订。</p><p>如果宽限期结束后过期问题仍未解决，我们将被迫根据服务条款对您的企业进行必要的调整。</p><p>如有任何其他问题或疑虑，请随时联系 iot.support@milesight.com。</p>',time:now-6*D,read:false,linkText:null,linkUrl:null},
+  {id:10,type:'task',title:'OTA任务执行结束通知',content:'OTA任务「紧急安全补丁部署」已完成，失败设备1台，成功设备50台。',body:'<p>OTA任务<strong>「紧急安全补丁部署」</strong>已完成。</p><table style="margin:12px 0;width:100%;border-collapse:collapse"><tr><td style="padding:6px 8px;color:#64748b">成功设备</td><td style="color:#10b981;font-weight:600">50 台</td></tr><tr><td style="padding:6px 8px;color:#64748b">失败设备</td><td style="color:#ef4444;font-weight:600">1 台</td></tr></table>',time:now-7*D,read:true,linkText:'查看任务详情',linkUrl:'#'},
+  {id:11,type:'system',title:'系统更新公告',content:'平台版本更新至 V3.0.0。本次更新包括：全新界面设计、左侧纵向导航、配置文件TOML格式支持。',body:'<p>平台版本更新至 <strong>V3.0.0</strong></p><p>本次更新包括：</p><ul><li>全新界面设计，对标一线SaaS平台</li><li>左侧纵向导航，操作入口统一</li><li>配置文件支持TOML格式</li></ul><p>请及时刷新页面体验新功能。</p>',time:now-10*D,read:true,linkText:'查看发布说明',linkUrl:'#'},
+  {id:12,type:'task',title:'配置任务执行结果通知',content:'配置任务「设备别名批量修改」已完成，成功设备100台。',body:'<p>配置任务<strong>「设备别名批量修改」</strong>已完成。</p><table style="margin:12px 0;width:100%;border-collapse:collapse"><tr><td style="padding:6px 8px;color:#64748b">成功设备</td><td style="color:#10b981;font-weight:600">100 台</td></tr><tr><td style="padding:6px 8px;color:#64748b">失败设备</td><td style="color:#64748b">0 台</td></tr></table>',time:now-14*D,read:true,linkText:'查看任务详情',linkUrl:'#'},
+];
+
+// ========== State ==========
+let activeTab = 'unread'; // 默认选中未读
+let currentDetailId = null;
+let summaryOpen = false;
+let sortAsc = false;
+let hasUpdate = false;
+let updateCount = 0;
+
+// Filter state: 'all' means no filter; arrays for multi-select
+let statusFilter = ['all'];
+let typeFilter = ['all'];
+
+// ========== Filter Dropdown Logic ==========
+function toggleFilter(name){
+  const panel = document.getElementById(name+'Panel');
+  const trigger = document.getElementById(name+'Trigger');
+  // Close other filters
+  document.querySelectorAll('.filter-panel.show').forEach(p => {
+    if(p !== panel) p.classList.remove('show');
+  });
+  document.querySelectorAll('.filter-trigger.active').forEach(t => {
+    if(t !== trigger) t.classList.remove('active');
+  });
+  panel.classList.toggle('show');
+  trigger.classList.toggle('active');
+}
+
+function selectFilterOption(name, val, el){
+  const filters = name === 'status' ? statusFilter : typeFilter;
+  if(val === 'all'){
+    // Select "all" → deselect others
+    filters.length = 0;
+    filters.push('all');
+    // Update checkboxes
+    const panel = document.getElementById(name+'Panel');
+    panel.querySelectorAll('.filter-option').forEach(opt => {
+      opt.classList.toggle('checked', opt.dataset.val === 'all');
+    });
+  } else {
+    // Remove 'all' if present
+    const allIdx = filters.indexOf('all');
+    if(allIdx > -1) filters.splice(allIdx, 1);
+    // Toggle this value
+    const idx = filters.indexOf(val);
+    if(idx > -1){
+      filters.splice(idx, 1);
+      el.classList.remove('checked');
+    } else {
+      filters.push(val);
+      el.classList.add('checked');
+    }
+    // If nothing selected, default to 'all'
+    if(filters.length === 0){
+      filters.push('all');
+      const panel = document.getElementById(name+'Panel');
+      const allOpt = panel.querySelector('.filter-option[data-val="all"]');
+      if(allOpt) allOpt.classList.add('checked');
+    }
+  }
+  updateFilterBadge(name);
+}
+
+function resetFilter(name){
+  const filters = name === 'status' ? statusFilter : typeFilter;
+  filters.length = 0;
+  filters.push('all');
+  const panel = document.getElementById(name+'Panel');
+  panel.querySelectorAll('.filter-option').forEach(opt => {
+    opt.classList.toggle('checked', opt.dataset.val === 'all');
+  });
+  updateFilterBadge(name);
+}
+
+function closeFilter(name){
+  const panel = document.getElementById(name+'Panel');
+  const trigger = document.getElementById(name+'Trigger');
+  panel.classList.remove('show');
+  trigger.classList.remove('active');
+  renderList();
+}
+
+function updateFilterBadge(name){
+  const filters = name === 'status' ? statusFilter : typeFilter;
+  const trigger = document.getElementById(name+'Trigger');
+  const badge = document.getElementById(name+'Badge');
+  if(filters.length === 1 && filters[0] === 'all'){
+    badge.style.display = 'none';
+    trigger.classList.remove('active');
+    trigger.style.color = '';
+    trigger.style.background = '';
+    trigger.style.borderColor = '';
+  } else {
+    badge.textContent = filters.length;
+    badge.style.display = 'inline-flex';
+  }
+}
+
+// Close filter panels on outside click
+document.addEventListener('click', function(e){
+  if(!e.target.closest('.filter-dropdown')){
+    document.querySelectorAll('.filter-panel.show').forEach(p => p.classList.remove('show'));
+    document.querySelectorAll('.filter-trigger.active').forEach(t => {
+      // Only remove active if it has no selection
+      const name = t.id === 'statusTrigger' ? 'status' : 'type';
+      const filters = name === 'status' ? statusFilter : typeFilter;
+      if(filters.length === 1 && filters[0] === 'all'){
+        t.classList.remove('active');
+      }
+    });
+  }
+});
+
+// ========== Helpers ==========
+function timeFormat(ts){
+  const d = new Date(ts);
+  const nowDate = new Date();
+  const isToday = d.toDateString() === nowDate.toDateString();
+  const yesterday = new Date(nowDate);
+  yesterday.setDate(yesterday.getDate()-1);
+  const isYesterday = d.toDateString() === yesterday.toDateString();
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mm = String(d.getMinutes()).padStart(2,'0');
+  if(isToday) return hh+':'+mm;
+  if(isYesterday) return '昨天 '+hh+':'+mm;
+  return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();
+}
+
+function fullTimeFormat(ts){
+  const d = new Date(ts);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+}
+
+function stripHtml(html){
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  return tmp.textContent||tmp.innerText||'';
+}
+
+function escHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function getFilteredMessages(){
+  let msgs = messages.filter(m => !m._deleted);
+  // 未读tab：显示未读消息 + 当前会话中刚标记为已读的消息（不立即消失）
+  if(activeTab === 'unread') msgs = msgs.filter(m => !m.read || m._justRead);
+  // Status filter (multi-select)
+  if(!statusFilter.includes('all')){
+    msgs = msgs.filter(m => {
+      if(statusFilter.includes('unread') && !m.read) return true;
+      if(statusFilter.includes('read') && m.read) return true;
+      return false;
+    });
+  }
+  // Type filter (multi-select)
+  if(!typeFilter.includes('all')){
+    msgs = msgs.filter(m => typeFilter.includes(m.type));
+  }
+  const q = document.getElementById('searchBox').value.toLowerCase().trim();
+  if(q) msgs = msgs.filter(m => m.title.toLowerCase().includes(q) || stripHtml(m.body).toLowerCase().includes(q));
+  msgs.sort((a,b) => sortAsc ? a.time-b.time : b.time-a.time);
+  return msgs;
+}
+
+function getUnreadCount(){
+  return messages.filter(m => !m.read && !m._deleted).length;
+}
+
+function getTotalCount(){
+  return messages.filter(m => !m._deleted).length;
+}
+
+// ========== Render ==========
+function renderList(){
+  const msgs = getFilteredMessages();
+  const tbody = document.getElementById('msgBody');
+  const emptyEl = document.getElementById('emptyState');
+
+  if(msgs.length === 0){
+    tbody.innerHTML = '';
+    emptyEl.style.display = 'flex';
+  } else {
+    emptyEl.style.display = 'none';
+    tbody.innerHTML = msgs.map(m => {
+      const t = MSG_TYPES[m.type]||MSG_TYPES.system;
+      const isRead = m.read;
+      return `
+        <tr class="msg-row ${isRead?'read':'unread'}">
+          <td>
+            <div class="action-btns">
+              <button class="action-link" onclick="event.stopPropagation();openDetail(${m.id})" title="查看详情">查看详情</button>
+              ${!isRead ? `<button class="action-link read-action" onclick="event.stopPropagation();markOneRead(${m.id})" title="标记已读">已读</button>` : ''}
+            </div>
+          </td>
+          <td>
+            <span class="status-dot">
+              <span class="dot ${isRead?'read-dot':'unread-dot'}"></span>
+              ${isRead?'已读':'未读'}
+            </span>
+          </td>
+          <td>
+            <span class="msg-title-cell" onclick="event.stopPropagation();openDetail(${m.id})" title="点击查看详情">${escHtml(m.title)}</span>
+          </td>
+          <td>
+            <span class="msg-content-cell" onclick="event.stopPropagation();openDetail(${m.id})" title="点击查看详情">${escHtml(m.content)}</span>
+          </td>
+          <td><span class="msg-tag ${t.cls}">${t.label}</span></td>
+          <td>${fullTimeFormat(m.time)}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  updateStats();
+}
+
+function updateStats(){
+  const unread = getUnreadCount();
+  const total = getTotalCount();
+  document.getElementById('unreadTabCount').textContent = unread;
+  document.getElementById('allTabCount').textContent = total;
+  document.getElementById('totalCount').textContent = total;
+
+  // Sidebar badge
+  const badge = document.getElementById('sidebarBadge');
+  badge.textContent = unread > 99 ? '99+' : unread;
+  badge.classList.toggle('hidden', unread === 0);
+
+  // Summary footer
+  const unreadSpan = document.getElementById('summaryUnreadCount');
+  unreadSpan.textContent = unread;
+  const footerBtn = document.getElementById('summaryFooterBtn');
+  if(unread === 0){
+    footerBtn.textContent = '查看全部消息';
+  } else {
+    footerBtn.innerHTML = '查看全部消息（<span id="summaryUnreadCount">'+unread+'</span>条未读）';
+  }
+
+  // Refresh summary if open
+  if(summaryOpen) renderSummary();
+}
+
+// ========== Tab Switch ==========
+function switchTab(tab, el){
+  activeTab = tab;
+  document.querySelectorAll('.msg-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  // Reset filters
+  resetFilter('status');
+  resetFilter('type');
+  renderList();
+}
+
+// ========== Sort ==========
+function toggleSort(){
+  sortAsc = !sortAsc;
+  document.getElementById('sortIcon').textContent = sortAsc ? '↑' : '↓';
+  renderList();
+}
+
+// ========== Refresh ==========
+function doRefresh(){
+  hasUpdate = false;
+  updateCount = 0;
+  document.getElementById('refreshDot').classList.remove('show');
+  document.getElementById('refreshTooltip').textContent = '';
+  // 刷新时清除所有 _justRead 标记 → 已读消息从未读tab消失
+  messages.forEach(m => { delete m._justRead; });
+  renderList();
+  updateStats();
+  showToast('已刷新');
+}
+
+// Simulate push update — shows red dot on refresh button
+function simulatePush(){
+  if(!hasUpdate){
+    hasUpdate = true;
+    updateCount = Math.floor(Math.random()*5)+1;
+    document.getElementById('refreshDot').classList.add('show');
+    document.getElementById('refreshTooltip').textContent = '有 '+updateCount+' 条新消息，点击刷新查看';
+  }
+}
+
+// ========== Summary Panel (铃铛 → 右侧摘要面板) ==========
+function toggleSummary(){
+  if(summaryOpen){ closeSummary(); return; }
+  summaryOpen = true;
+  document.getElementById('summaryPanel').classList.add('show');
+  document.getElementById('summaryOverlay').classList.add('show');
+  renderSummary();
+}
+
+function closeSummary(){
+  summaryOpen = false;
+  document.getElementById('summaryPanel').classList.remove('show');
+  document.getElementById('summaryOverlay').classList.remove('show');
+}
+
+function renderSummary(){
+  const unreadMsgs = messages.filter(m => !m.read && !m._deleted).sort((a,b)=>b.time-a.time).slice(0,5);
+  const container = document.getElementById('summaryList');
+  if(unreadMsgs.length === 0){
+    container.innerHTML = '<div class="summary-empty" style="padding:40px;text-align:center">暂无未读消息</div>';
+  } else {
+    container.innerHTML = unreadMsgs.map(m => `
+      <div class="summary-item" onclick="openDetailFromSummary(${m.id})">
+        <div class="unread-dot"></div>
+        <div class="summary-body">
+          <div class="summary-title">${escHtml(m.title)}</div>
+          <div class="summary-text">${escHtml(stripHtml(m.body))}</div>
+        </div>
+        <span class="summary-time">${timeFormat(m.time)}</span>
+      </div>`).join('');
+  }
+}
+
+// 方式一：摘要面板点击 → 开详情
+function openDetailFromSummary(id){
+  closeSummary();
+  openDetail(id);
+}
+
+// ========== Detail Drawer ==========
+// 方式二：点击标题或内容 → 开详情
+// 方式三：操作列查看详情 → 开详情
+function openDetail(id){
+  const m = messages.find(x => x.id === id);
+  if(!m) return;
+  currentDetailId = id;
+
+  // 打开后自动标记已读（但不从未读tab消失）
+  if(!m.read){ m.read = true; m._justRead = true; }
+
+  const t = MSG_TYPES[m.type]||MSG_TYPES.system;
+  document.getElementById('drawerBody').innerHTML = `
+    <div class="drawer-field">
+      <div class="drawer-value"><h2>${escHtml(m.title)}</h2></div>
+    </div>
+    <div class="drawer-field">
+      <div class="drawer-label">正文内容</div>
+      <div class="drawer-value">${m.body}</div>
+    </div>
+    <hr class="drawer-divider">
+    <div class="drawer-field">
+      <div class="drawer-label">消息类型</div>
+      <div class="drawer-value"><span class="drawer-tag msg-tag ${t.cls}">${t.label}</span></div>
+    </div>
+    <div class="drawer-field">
+      <div class="drawer-label">发送时间</div>
+      <div class="drawer-value">${fullTimeFormat(m.time)}</div>
+    </div>
+    ${m.linkText ? `<div class="drawer-field"><div class="drawer-label">关联业务链接</div><div class="drawer-value"><a href="${m.linkUrl||'#'}" target="_blank">${escHtml(m.linkText)} →</a></div></div>` : ''}
+  `;
+
+  document.getElementById('drawer').classList.add('show');
+  document.getElementById('drawerOverlay').classList.add('show');
+  renderList();
+  updateStats();
+}
+
+function closeDetail(){
+  currentDetailId = null;
+  document.getElementById('drawer').classList.remove('show');
+  document.getElementById('drawerOverlay').classList.remove('show');
+  renderList();
+}
+
+// ========== Actions ==========
+function markOneRead(id){
+  const m = messages.find(x => x.id === id);
+  if(m){ m.read = true; m._justRead = true; }
+  renderList();
+  updateStats();
+  showToast('已标记为已读');
+}
+
+function markAllRead(){
+  messages.forEach(m => { m.read = true; m._justRead = true; });
+  renderList();
+  updateStats();
+  showToast('全部消息已标为已读');
+}
+
+function goToMessageCenter(){
+  closeSummary();
+}
+
+// ========== Toast ==========
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ========== Keyboard ==========
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    if(document.getElementById('drawer').classList.contains('show')){ closeDetail(); }
+    else if(summaryOpen){ closeSummary(); }
+  }
+  if((e.ctrlKey||e.metaKey) && e.key === 'k'){ e.preventDefault(); document.getElementById('searchBox').focus(); }
+});
+
+// ========== Simulate push ==========
+// 模拟每 20 秒有新消息到达，刷新按钮显示红点
+setInterval(simulatePush, 20000);
+
+// ========== Init ==========
+renderList();
+updateStats();
+</script>
+</body>
+</html>
